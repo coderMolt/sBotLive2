@@ -110,7 +110,7 @@ async def _sign_and_send(swap_b64: str) -> Tuple[bool, str]:
                     err_data = raw_err.get("data", {})
                     # Include simulation logs if available
                     if isinstance(err_data, dict) and err_data.get("logs"):
-                        log.warning("[live] sendTransaction logs: %s", err_data["logs"][-3:])
+                        log.warning("[live] sendTransaction logs: %s", err_data["logs"][-5:])
                     detail = "Solana RPC error"
                     if err_code:
                         detail += " (%s)" % err_code
