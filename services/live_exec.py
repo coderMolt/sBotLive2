@@ -102,9 +102,24 @@ async def _sign_and_send(swap_b64: str) -> Tuple[bool, str]:
             r = await http.post(RPC_URL, json=rpc_payload)
             res = r.json()
             if "error" in res:
-                err_msg = str(res["error"])
+                raw_err = res["error"]
+                # Extract readable message from Solana RPC error
+                if isinstance(raw_err, dict):
+                    err_msg = raw_err.get("message", str(raw_err))
+                    err_code = raw_err.get("code", "")
+                    err_data = raw_err.get("data", {})
+                    # Include simulation logs if available
+                    if isinstance(err_data, dict) and err_data.get("logs"):
+                        log.warning("[live] sendTransaction logs: %s", err_data["logs"][-3:])
+                    detail = "Solana RPC error"
+                    if err_code:
+                        detail += " (%s)" % err_code
+                    detail += ": %s" % err_msg
+                else:
+                    err_msg = str(raw_err)
+                    detail = "Solana RPC error: %s" % err_msg
                 log.warning("[live] sendTransaction error: %s", err_msg)
-                return False, "rpc_error: " + err_msg
+                return False, detail
             tx_sig = res.get("result")
             if not tx_sig:
                 return False, "no_signature_returned"
@@ -169,10 +184,14 @@ async def live_buy_jupiter(
     if lamports <= 0:
         return False, None, "amount_too_small"
 
-    # Check balance
-    if WALLET_STATE["sol_balance"] < sol_amount + 0.01:
-        return False, None, "insufficient_balance (have %.4f SOL, need %.4f)" % (
-            WALLET_STATE["sol_balance"], sol_amount + 0.01
+    # Check balance — explicit zero-balance check first
+    balance = WALLET_STATE["sol_balance"]
+    needed = sol_amount + 0.01  # include fee buffer
+    if balance <= 0:
+        return False, None, "wallet_balance_zero: Your wallet has 0 SOL. Please fund your wallet before trading."
+    if balance < needed:
+        return False, None, "insufficient_balance: Have %.4f SOL, need %.4f SOL (includes fee buffer)." % (
+            balance, needed
         )
 
     pubkey = str(kp.pubkey())
@@ -240,6 +259,10 @@ async def live_sell_jupiter(
     kp = get_keypair()
     if not kp:
         return False, "wallet_not_connected"
+
+    # Need SOL for transaction fees
+    if WALLET_STATE["sol_balance"] <= 0:
+        return False, "wallet_balance_zero: Your wallet has 0 SOL. You need SOL to pay transaction fees."
 
     pubkey = str(kp.pubkey())
 
