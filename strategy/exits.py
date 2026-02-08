@@ -8,11 +8,13 @@ from services.broker import BROKER
 
 EXIT_CFG = {
     "tp_pct": 20.0,
+    "tp2_pct": 40.0,
     "sl_pct": 10.0,
     "trail_pct": 5.0,
     "inactivity_sec": 300,
     "stop_loss_on": True,
     "trailing_on": True,
+    "breakeven_after_tp": True,
 }
 
 def check_exits():
@@ -29,25 +31,49 @@ def check_exits():
         entry = rt.entry_price
         pnl_pct = (price / entry - 1.0) * 100.0
 
+        # ── Tier 1 TP: sell 50% at tp_pct ──
         if not rt.partial_sold and pnl_pct >= EXIT_CFG["tp_pct"]:
             _do_sell(mint, price, 0.5, "TP50", pnl_pct, rt)
             continue
 
-        if EXIT_CFG["stop_loss_on"] and pnl_pct <= -EXIT_CFG["sl_pct"]:
-            if rt.partial_sold:
+        # ── Tier 2 TP: sell 50% of remaining at tp2_pct ──
+        tp2 = EXIT_CFG.get("tp2_pct", 0.0)
+        if rt.partial_sold and tp2 > 0 and pnl_pct >= tp2:
+            remaining = BROKER.pos_units.get(mint, 0.0)
+            if remaining > 1e-12:
+                _do_sell(mint, price, 0.5, "TP2", pnl_pct, rt)
+                continue
+
+        # ── Stop loss ──
+        if EXIT_CFG["stop_loss_on"]:
+            # After partial TP: use breakeven stop (entry price) if enabled
+            if rt.partial_sold and EXIT_CFG.get("breakeven_after_tp", True):
                 if pnl_pct <= 0:
                     _do_sell(mint, price, 1.0, "BE_STOP", pnl_pct, rt)
-            else:
+                    continue
+            elif pnl_pct <= -EXIT_CFG["sl_pct"]:
                 _do_sell(mint, price, 1.0, "STOP", pnl_pct, rt)
-            continue
+                continue
 
+        # ── Adaptive trailing stop ──
         if EXIT_CFG["trailing_on"] and rt.partial_sold:
             rt.trailing_high = max(rt.trailing_high or price, price)
             drop = (rt.trailing_high - price) / rt.trailing_high * 100.0 if rt.trailing_high > 0 else 0.0
-            if drop >= EXIT_CFG["trail_pct"]:
+
+            # Adaptive trail: widen when deeply in profit, tighten near entry
+            base_trail = EXIT_CFG["trail_pct"]
+            if pnl_pct > 50.0:
+                effective_trail = base_trail * 1.5  # Let winners run
+            elif pnl_pct > 20.0:
+                effective_trail = base_trail * 1.2
+            else:
+                effective_trail = base_trail
+
+            if drop >= effective_trail:
                 _do_sell(mint, price, 1.0, "TRAIL", pnl_pct, rt)
                 continue
 
+        # ── Inactivity exit ──
         if EXIT_CFG["inactivity_sec"] > 0:
             last_ts = iso_to_ts(rt.updated_at) if rt.updated_at else 0.0
             if last_ts > 0 and (time.time() - last_ts) >= EXIT_CFG["inactivity_sec"]:

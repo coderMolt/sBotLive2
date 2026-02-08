@@ -21,10 +21,10 @@ Every EVAL_WINDOW_SEC it:
 5. Adapts parameters within the active preset based on recent trade outcomes
 """
 
-EVAL_WINDOW_SEC = 120          # Re-evaluate every N seconds
-MIN_TRADES_TO_JUDGE = 3        # Need at least N trades before switching
+EVAL_WINDOW_SEC = 90           # Re-evaluate every N seconds (faster adaptation)
+MIN_TRADES_TO_JUDGE = 2        # Need at least N trades before switching
 COLD_START_PRESET = "momentum" # Default on first run
-ADAPTATION_RATE = 0.15         # How much to nudge parameters (0-1)
+ADAPTATION_RATE = 0.20         # How much to nudge parameters (0-1)
 
 AUTOBOT_STATE = {
     "enabled": False,
@@ -175,7 +175,7 @@ def _adapt_active_preset():
         return
 
     recent = PRESET_TRADES.get(name, [])[-10:]
-    if len(recent) < 3:
+    if len(recent) < 2:
         return
 
     wins = sum(1 for t in recent if t["pnl"] > 0)
@@ -184,19 +184,22 @@ def _adapt_active_preset():
 
     r = ADAPTATION_RATE
 
-    # If losing: tighten stops, reduce risk
+    # If losing: tighten stops, reduce risk, raise entry bar
     if win_rate < 0.35 or avg_pnl < -3.0:
         EXIT_CFG["sl_pct"] = max(2.0, EXIT_CFG["sl_pct"] * (1.0 - r * 0.5))
         EXIT_CFG["tp_pct"] = max(3.0, EXIT_CFG["tp_pct"] * (1.0 - r * 0.3))
         AUTO_CFG["risk_pct"] = max(0.03, AUTO_CFG["risk_pct"] * (1.0 - r))
         AUTO_CFG["min_buy_count"] = min(30, int(AUTO_CFG["min_buy_count"] * (1.0 + r)))
+        AUTO_CFG["min_buy_ratio"] = min(0.85, AUTO_CFG["min_buy_ratio"] + 0.02)
         log.info("[autobot] adapt: tightening (win=%.0f%% avg=%.1f%%)", win_rate * 100, avg_pnl)
 
-    # If winning well: widen trail, increase risk slightly
-    elif win_rate > 0.65 and avg_pnl > 2.0:
+    # If winning well: widen trail, increase risk, let winners run
+    elif win_rate > 0.60 and avg_pnl > 1.5:
         EXIT_CFG["trail_pct"] = min(15.0, EXIT_CFG["trail_pct"] * (1.0 + r * 0.3))
         EXIT_CFG["tp_pct"] = min(50.0, EXIT_CFG["tp_pct"] * (1.0 + r * 0.2))
-        AUTO_CFG["risk_pct"] = min(0.18, AUTO_CFG["risk_pct"] * (1.0 + r * 0.5))
+        EXIT_CFG["tp2_pct"] = min(80.0, EXIT_CFG.get("tp2_pct", 40.0) * (1.0 + r * 0.2))
+        AUTO_CFG["risk_pct"] = min(0.20, AUTO_CFG["risk_pct"] * (1.0 + r * 0.5))
+        AUTO_CFG["cooldown_sec"] = max(3, int(AUTO_CFG["cooldown_sec"] * (1.0 - r * 0.2)))
         log.info("[autobot] adapt: loosening (win=%.0f%% avg=%.1f%%)", win_rate * 100, avg_pnl)
 
 
@@ -239,8 +242,11 @@ def _evaluate_and_switch():
     if all_negative and any(s != 0 for s in scores.values()):
         AUTOBOT_STATE["global_risk_mult"] = max(0.3, AUTOBOT_STATE["global_risk_mult"] * 0.85)
         log.info("[autobot] all presets losing — risk mult → %.2f", AUTOBOT_STATE["global_risk_mult"])
-    elif best_score > 10.0:
-        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.05)
+    elif best_score > 15.0:
+        # Recover risk faster when clearly profitable
+        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.08)
+    elif best_score > 5.0:
+        AUTOBOT_STATE["global_risk_mult"] = min(1.3, AUTOBOT_STATE["global_risk_mult"] * 1.03)
 
     if should_switch:
         # Track active time on old preset
