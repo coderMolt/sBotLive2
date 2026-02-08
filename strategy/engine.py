@@ -4,7 +4,7 @@ from core.logger import log
 from strategy.auto_buy import auto_buy_scan
 from strategy.exits import check_exits
 
-TICK_INTERVAL = 2.0
+TICK_INTERVAL = 1.0
 
 async def strategy_tick_loop():
     while True:

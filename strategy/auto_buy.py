@@ -2,9 +2,10 @@ from __future__ import annotations
 import asyncio
 import time
 from typing import List
-from core.state import TOKENS_META, TOKENS_RT
+from core.state import TOKENS_META, TOKENS_RT, PRICE_HISTORY, TRADE_DEQUE
 from core.utils import now_iso
 from core.logger import log
+from core.ta import rsi, macd_hist, rate_of_change, obv_trend
 from services.broker import BROKER
 from services.risk import risk_gate
 
@@ -19,6 +20,7 @@ AUTO_CFG = {
     "max_score": 100.0,
     "min_liq": 0.0,
     "only_creates": False,
+    "use_indicators": True,
 }
 
 _LAST_BUY_TS: float = 0.0
@@ -50,7 +52,15 @@ def auto_buy_scan():
         if not rt or not rt.price_usd or rt.price_usd <= 0:
             continue
 
-        notional = BROKER.capital * AUTO_CFG["risk_pct"]
+        # Dynamic position sizing: scale risk by signal strength
+        base_risk = AUTO_CFG["risk_pct"]
+        if score >= 70:
+            risk_mult = 1.3
+        elif score >= 50:
+            risk_mult = 1.0
+        else:
+            risk_mult = 0.7
+        notional = BROKER.capital * min(base_risk * risk_mult, 0.20)
         ok_gate, reason = risk_gate(notional)
         if not ok_gate:
             continue
@@ -104,6 +114,7 @@ def auto_buy_scan():
 def _rank_candidates() -> List[tuple]:
     scored = []
     meta_snap = dict(TOKENS_META)
+    use_ta = AUTO_CFG.get("use_indicators", True)
     for mint, meta in meta_snap.items():
         rt = TOKENS_RT.get(mint)
         if not rt or not rt.price_usd:
@@ -129,14 +140,54 @@ def _rank_candidates() -> List[tuple]:
                     continue
             else:
                 continue
+
+        # ── Base scoring (40 pts max) ──
         score = 0.0
-        score += min(ratio, 1.0) * 40.0
-        score += min(total_txns / 50.0, 1.0) * 20.0
+        score += min(ratio, 1.0) * 25.0
+        score += min(total_txns / 50.0, 1.0) * 15.0
+
+        # ── Price momentum (20 pts max) ──
         if rt.initial_price and rt.price_usd and rt.initial_price > 0:
             rise_pct = (rt.price_usd - rt.initial_price) / rt.initial_price * 100.0
             score += min(max(rise_pct, 0) / 50.0, 1.0) * 20.0
+
+        # ── Risk score bonus (10 pts max) ──
         if meta.score_norm > 0:
-            score += max(0, (100.0 - meta.score_norm) / 100.0) * 20.0
+            score += max(0, (100.0 - meta.score_norm) / 100.0) * 10.0
+
+        # ── Technical indicator scoring (30 pts max) ──
+        if use_ta:
+            prices = list(PRICE_HISTORY.get(mint, []))
+
+            # RSI: prefer 30-65 range (not overbought, upward momentum)
+            r = rsi(prices) if len(prices) >= 15 else None
+            if r is not None:
+                if 30.0 <= r <= 65.0:
+                    score += 10.0  # Ideal buy zone
+                elif r < 30.0:
+                    score += 6.0   # Oversold bounce potential
+                elif r > 80.0:
+                    score -= 5.0   # Overbought, penalise
+
+            # MACD: positive histogram = bullish momentum
+            m = macd_hist(prices) if len(prices) >= 26 else None
+            if m is not None and m > 0:
+                score += min(m * 5.0, 8.0)
+
+            # Rate of change: recent momentum
+            roc = rate_of_change(prices, period=6) if len(prices) >= 7 else None
+            if roc is not None and roc > 0:
+                score += min(roc / 10.0, 1.0) * 7.0
+
+            # OBV trend from trade data: accumulation signal
+            trades = list(TRADE_DEQUE.get(mint, []))
+            if len(trades) >= 10:
+                vols = [t[2] for t in trades]
+                sides = [t[1] for t in trades]
+                obv = obv_trend(vols, sides)
+                if obv is not None and obv > 0:
+                    score += min(obv, 1.0) * 5.0
+
         scored.append((mint, score))
     scored.sort(key=lambda x: x[1], reverse=True)
     return scored[:10]
