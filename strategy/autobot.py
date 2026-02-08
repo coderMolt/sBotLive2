@@ -35,6 +35,7 @@ AUTOBOT_STATE = {
     "last_switch_reason": "",
     "global_risk_mult": 1.0,    # Scales down if everything loses
     "locked_until": 0.0,        # Don't switch if recently switched
+    "user_sl_pct": None,        # User-set SL%; when set, presets/adapt won't override
 }
 
 # Per-preset tracking
@@ -75,6 +76,9 @@ def _apply_preset(name: str):
     e = p.get("exits", {})
     for k, v in e.items():
         if k in EXIT_CFG:
+            # Don't override sl_pct if the user has set a custom value
+            if k == "sl_pct" and AUTOBOT_STATE.get("user_sl_pct") is not None:
+                continue
             EXIT_CFG[k] = v
 
     AUTO_CFG["enabled"] = True
@@ -186,7 +190,8 @@ def _adapt_active_preset():
 
     # If losing: tighten stops, reduce risk, raise entry bar
     if win_rate < 0.35 or avg_pnl < -3.0:
-        EXIT_CFG["sl_pct"] = max(2.0, EXIT_CFG["sl_pct"] * (1.0 - r * 0.5))
+        if AUTOBOT_STATE.get("user_sl_pct") is None:
+            EXIT_CFG["sl_pct"] = max(2.0, EXIT_CFG["sl_pct"] * (1.0 - r * 0.5))
         if EXIT_CFG.get("sl_amount", 0.0) > 0:
             EXIT_CFG["sl_amount"] = max(0.5, EXIT_CFG["sl_amount"] * (1.0 - r * 0.5))
         EXIT_CFG["tp_pct"] = max(3.0, EXIT_CFG["tp_pct"] * (1.0 - r * 0.3))
@@ -303,6 +308,7 @@ def autobot_get_status() -> Dict[str, Any]:
         "last_switch_reason": AUTOBOT_STATE["last_switch_reason"],
         "stop_loss_on": EXIT_CFG["stop_loss_on"],
         "sl_pct": EXIT_CFG["sl_pct"],
+        "user_sl_pct": AUTOBOT_STATE["user_sl_pct"],
         "presets": scores,
     }
 
