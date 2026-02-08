@@ -125,7 +125,7 @@ def _rank_candidates() -> List[tuple]:
         if AUTO_CFG["only_creates"] and not meta.is_create:
             continue
         # Pre-buy safety: skip tokens not yet investigated by enrichment
-        if require_safety and meta.score_norm <= 0 and meta.name == "Unknown":
+        if require_safety and meta.name == "Unknown":
             continue
         if AUTO_CFG["max_score"] < 100 and meta.score_norm > AUTO_CFG["max_score"]:
             continue

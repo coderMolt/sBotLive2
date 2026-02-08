@@ -19,7 +19,7 @@ async def pre_buy_check(mint: str, max_score: float = 100.0, min_liq: float = 0.
         return False, "no_metadata"
 
     # Fetch rugcheck data if not yet enriched
-    if meta.score_norm <= 0 or meta.name == "Unknown":
+    if meta.name == "Unknown":
         rep = await rugcheck_report(mint)
         if rep:
             update_meta_from_rugcheck(mint, rep)

@@ -38,6 +38,10 @@ JUP_PRICE_URL = os.getenv("JUP_PRICE_URL", "https://lite-api.jup.ag/price/v3?ids
 COINGECKO_SOL_URL = os.getenv("COINGECKO_SOL_URL", "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")
 RUGCHECK_URL = os.getenv("RUGCHECK_URL", "https://api.rugcheck.xyz/v1/tokens")
 
+# Pre-buy safety
+PRE_BUY_MAX_SCORE = float(os.getenv("PRE_BUY_MAX_SCORE", "80"))
+PRE_BUY_MIN_LIQ = float(os.getenv("PRE_BUY_MIN_LIQ", "0"))
+
 # Timing
 HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "12"))
 PRICE_POLL_SEC = float(os.getenv("PRICE_POLL_SEC", "8.0"))

@@ -13,7 +13,7 @@ from core.state import TOKENS_META
 from services.safety import pre_buy_check
 
 
-class TestPreBuyCheck(unittest.TestCase):
+class TestPreBuyCheck(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         TOKENS_META.clear()
@@ -21,46 +21,43 @@ class TestPreBuyCheck(unittest.TestCase):
     def tearDown(self):
         TOKENS_META.clear()
 
-    def _run(self, coro):
-        return asyncio.get_event_loop().run_until_complete(coro)
-
     # ── Missing metadata ──
-    def test_rejects_unknown_mint(self):
-        safe, reason = self._run(pre_buy_check("nonexistent"))
+    async def test_rejects_unknown_mint(self):
+        safe, reason = await pre_buy_check("nonexistent")
         self.assertFalse(safe)
         self.assertEqual(reason, "no_metadata")
 
     # ── Token already enriched, safe ──
-    def test_passes_safe_token(self):
+    async def test_passes_safe_token(self):
         TOKENS_META["AAA"] = TokenMeta(mint="AAA", name="SafeCoin", score_norm=30.0, total_liquidity=5000.0)
-        safe, reason = self._run(pre_buy_check("AAA", max_score=80, min_liq=100))
+        safe, reason = await pre_buy_check("AAA", max_score=80, min_liq=100)
         self.assertTrue(safe)
         self.assertEqual(reason, "ok")
 
     # ── High risk score rejected ──
-    def test_rejects_high_risk_score(self):
+    async def test_rejects_high_risk_score(self):
         TOKENS_META["BBB"] = TokenMeta(mint="BBB", name="RiskyCoin", score_norm=90.0, total_liquidity=5000.0)
-        safe, reason = self._run(pre_buy_check("BBB", max_score=80, min_liq=0))
+        safe, reason = await pre_buy_check("BBB", max_score=80, min_liq=0)
         self.assertFalse(safe)
         self.assertIn("risky_score", reason)
 
     # ── Low liquidity rejected ──
-    def test_rejects_low_liquidity(self):
+    async def test_rejects_low_liquidity(self):
         TOKENS_META["CCC"] = TokenMeta(mint="CCC", name="LowLiq", score_norm=20.0, total_liquidity=50.0)
-        safe, reason = self._run(pre_buy_check("CCC", max_score=80, min_liq=500))
+        safe, reason = await pre_buy_check("CCC", max_score=80, min_liq=500)
         self.assertFalse(safe)
         self.assertIn("low_liq", reason)
 
     # ── Score at boundary passes ──
-    def test_score_at_threshold_passes(self):
+    async def test_score_at_threshold_passes(self):
         TOKENS_META["DDD"] = TokenMeta(mint="DDD", name="BorderCoin", score_norm=80.0, total_liquidity=1000.0)
-        safe, reason = self._run(pre_buy_check("DDD", max_score=80, min_liq=0))
+        safe, reason = await pre_buy_check("DDD", max_score=80, min_liq=0)
         self.assertTrue(safe)
 
     # ── Fetches rugcheck for un-enriched tokens ──
     @patch("services.safety.rugcheck_report", new_callable=AsyncMock)
     @patch("services.safety.update_meta_from_rugcheck")
-    def test_fetches_rugcheck_if_not_enriched(self, mock_update, mock_rugcheck):
+    async def test_fetches_rugcheck_if_not_enriched(self, mock_update, mock_rugcheck):
         TOKENS_META["EEE"] = TokenMeta(mint="EEE")  # name="Unknown", score_norm=0
         mock_rugcheck.return_value = {"tokenMeta": {"name": "NewCoin"}, "score": 25}
         # After update_meta_from_rugcheck, simulate the meta being updated
@@ -69,15 +66,23 @@ class TestPreBuyCheck(unittest.TestCase):
             TOKENS_META[mint].score_norm = 25.0
         mock_update.side_effect = side_effect
 
-        safe, reason = self._run(pre_buy_check("EEE", max_score=80, min_liq=0))
+        safe, reason = await pre_buy_check("EEE", max_score=80, min_liq=0)
         mock_rugcheck.assert_awaited_once_with("EEE")
         mock_update.assert_called_once()
         self.assertTrue(safe)
 
     # ── max_score=100 means no score filtering ──
-    def test_max_score_100_no_filtering(self):
+    async def test_max_score_100_no_filtering(self):
         TOKENS_META["FFF"] = TokenMeta(mint="FFF", name="AnyCoin", score_norm=99.0, total_liquidity=0.0)
-        safe, reason = self._run(pre_buy_check("FFF", max_score=100, min_liq=0))
+        safe, reason = await pre_buy_check("FFF", max_score=100, min_liq=0)
+        self.assertTrue(safe)
+
+    # ── Score of 0 (safest) should not trigger re-fetch ──
+    @patch("services.safety.rugcheck_report", new_callable=AsyncMock)
+    async def test_score_zero_already_enriched(self, mock_rugcheck):
+        TOKENS_META["GGG"] = TokenMeta(mint="GGG", name="SafestCoin", score_norm=0.0, total_liquidity=100.0)
+        safe, reason = await pre_buy_check("GGG", max_score=80, min_liq=0)
+        mock_rugcheck.assert_not_awaited()
         self.assertTrue(safe)
 
 

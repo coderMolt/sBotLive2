@@ -1,9 +1,9 @@
 from __future__ import annotations
 import asyncio
-import os
 from core.config import (
     OC_ONLY_CREATES, OC_BUY_IMMEDIATE, OC_ENFORCE_TXN, OC_MIN_TXN,
     ENFORCE_RISE, MIN_RISE_PCT, ENFORCE_TARGET_PRICE, TARGET_ENTRY_PRICE, RISK_PCT,
+    PRE_BUY_MAX_SCORE, PRE_BUY_MIN_LIQ,
 )
 from core.state import TOKENS_META, TOKENS_RT
 from core.utils import now_iso
@@ -38,15 +38,15 @@ def _target_ok(mint):
 async def _pre_buy_safety(mint):
     """Investigate token safety before buying; returns True if safe."""
     try:
-        max_score = float(os.environ.get("PRE_BUY_MAX_SCORE", "80"))
-        min_liq = float(os.environ.get("PRE_BUY_MIN_LIQ", "0"))
-        safe, reason = await pre_buy_check(mint, max_score=max_score, min_liq=min_liq)
+        safe, reason = await pre_buy_check(
+            mint, max_score=PRE_BUY_MAX_SCORE, min_liq=PRE_BUY_MIN_LIQ,
+        )
         if not safe:
             log.info("[sniper] SKIP %s — pre-buy safety: %s", mint[:8], reason)
         return safe
     except Exception as e:
         log.warning("[safety] %s error: %s", mint[:6], e)
-        return True  # fail-open to avoid blocking on transient errors
+        return False  # fail-closed: block buy when safety check errors
 
 
 def process_mint(mint, created=False):
