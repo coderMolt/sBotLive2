@@ -8,6 +8,40 @@ from core.utils import now_iso, is_valid_mint
 from core.config import RUGCHECK_URL, HTTP_TIMEOUT
 from core.logger import log
 
+async def pre_buy_check(mint: str, max_score: float = 100.0, min_liq: float = 0.0) -> tuple:
+    """
+    Investigate a token's safety BEFORE buying.  Fetches rugcheck data
+    if not already cached, then gates on risk-score and liquidity.
+    Returns (is_safe: bool, reason: str).
+    """
+    meta = TOKENS_META.get(mint)
+    if not meta:
+        return False, "no_metadata"
+
+    # Fetch rugcheck data if not yet enriched
+    if meta.score_norm <= 0 or meta.name == "Unknown":
+        rep = await rugcheck_report(mint)
+        if rep:
+            update_meta_from_rugcheck(mint, rep)
+            meta = TOKENS_META.get(mint)
+            if not meta:
+                return False, "meta_lost"
+
+    # Gate: risk score (lower is safer; reject if above threshold)
+    if meta.score_norm > 0 and max_score < 100 and meta.score_norm > max_score:
+        log.info("[safety] REJECT %s — score %.0f > %.0f",
+                 mint[:8], meta.score_norm, max_score)
+        return False, f"risky_score({meta.score_norm:.0f}>{max_score:.0f})"
+
+    # Gate: minimum liquidity
+    if min_liq > 0 and meta.total_liquidity < min_liq:
+        log.info("[safety] REJECT %s — liq $%.0f < $%.0f",
+                 mint[:8], meta.total_liquidity, min_liq)
+        return False, f"low_liq(${meta.total_liquidity:.0f}<${min_liq:.0f})"
+
+    return True, "ok"
+
+
 async def rugcheck_report(mint: str) -> Dict[str, Any]:
     if not is_valid_mint(mint):
         log.debug("[rugcheck] skipping invalid mint: %s", mint[:12])

@@ -223,6 +223,7 @@ def auto_cfg_set():
     if "trailing_on" in data: EXIT_CFG["trailing_on"] = bool(data["trailing_on"])
     if "breakeven_after_tp" in data: EXIT_CFG["breakeven_after_tp"] = bool(data["breakeven_after_tp"])
     if "use_indicators" in data: AUTO_CFG["use_indicators"] = bool(data["use_indicators"])
+    if "pre_buy_safety" in data: AUTO_CFG["pre_buy_safety"] = bool(data["pre_buy_safety"])
     return jsonify(ok=True, auto=AUTO_CFG, exits=EXIT_CFG)
 
 @app.post("/cfg/auto/reset_bought")
