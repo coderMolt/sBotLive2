@@ -301,6 +301,8 @@ def autobot_get_status() -> Dict[str, Any]:
         "global_risk_mult": AUTOBOT_STATE["global_risk_mult"],
         "eval_count": AUTOBOT_STATE["eval_count"],
         "last_switch_reason": AUTOBOT_STATE["last_switch_reason"],
+        "stop_loss_on": EXIT_CFG["stop_loss_on"],
+        "sl_pct": EXIT_CFG["sl_pct"],
         "presets": scores,
     }
 
