@@ -10,6 +10,7 @@ EXIT_CFG = {
     "tp_pct": 20.0,
     "tp2_pct": 40.0,
     "sl_pct": 10.0,
+    "sl_amount": 0.0,
     "trail_pct": 5.0,
     "inactivity_sec": 300,
     "stop_loss_on": True,
@@ -65,6 +66,14 @@ def check_exits():
             elif pnl_pct <= -EXIT_CFG["sl_pct"]:
                 _do_sell(mint, price, 1.0, "STOP", pnl_pct, rt)
                 continue
+
+            # Fixed-amount stop loss
+            sl_amt = EXIT_CFG.get("sl_amount", 0.0)
+            if sl_amt > 0:
+                pnl_dollar = (price - entry) * units
+                if pnl_dollar <= -sl_amt:
+                    _do_sell(mint, price, 1.0, "STOP_AMT", pnl_pct, rt)
+                    continue
 
         # ── Adaptive trailing stop ──
         if EXIT_CFG["trailing_on"] and rt.partial_sold:

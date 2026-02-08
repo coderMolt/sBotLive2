@@ -160,7 +160,7 @@ function lCfg(){
     G('aRP').value=Math.round((a.risk_pct||.1)*100);G('aOC').checked=!!a.only_creates;
     G('aMR').value=Math.round((a.min_buy_ratio||.55)*100);G('aMT').value=a.min_buy_count;
     G('aMRi').value=a.min_price_rise_pct;G('aMS').value=a.max_score;G('aML').value=a.min_liq;
-    G('eTP').value=e.tp_pct;G('eSL').value=e.sl_pct;G('eSLO').checked=!!e.stop_loss_on;
+    G('eTP').value=e.tp_pct;G('eSL').value=e.sl_pct;G('eSLA').value=e.sl_amount||0;G('eSLO').checked=!!e.stop_loss_on;
     G('eTr').value=e.trail_pct;G('eTrO').checked=!!e.trailing_on;G('eId').value=e.inactivity_sec;
     G('aSt').innerText=a.enabled?'ON':'OFF';
   }).catch(function(){});
@@ -172,7 +172,7 @@ function sCfg(){
     min_buy_count:Number(G('aMT').value)||5,min_price_rise_pct:Number(G('aMRi').value)||0,
     max_score:Number(G('aMS').value)||100,min_liq:Number(G('aML').value)||0,
     only_creates:!!G('aOC').checked,tp_pct:Number(G('eTP').value)||20,
-    sl_pct:Number(G('eSL').value)||10,stop_loss_on:!!G('eSLO').checked,
+    sl_pct:Number(G('eSL').value)||10,sl_amount:Number(G('eSLA').value)||0,stop_loss_on:!!G('eSLO').checked,
     trail_pct:Number(G('eTr').value)||5,trailing_on:!!G('eTrO').checked,
     inactivity_sec:Number(G('eId').value)||300};
   pJ('/cfg/auto',b).then(function(r){return r.json();}).then(function(d){if(d.ok)toast('Saved','ok');}).catch(function(){toast('Failed','warn');});

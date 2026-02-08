@@ -216,6 +216,7 @@ def auto_cfg_set():
     if "tp_pct" in data: EXIT_CFG["tp_pct"] = max(0.1, float(data["tp_pct"]))
     if "tp2_pct" in data: EXIT_CFG["tp2_pct"] = max(0.1, float(data["tp2_pct"]))
     if "sl_pct" in data: EXIT_CFG["sl_pct"] = max(0.1, float(data["sl_pct"]))
+    if "sl_amount" in data: EXIT_CFG["sl_amount"] = max(0.0, float(data["sl_amount"]))
     if "trail_pct" in data: EXIT_CFG["trail_pct"] = max(0.1, float(data["trail_pct"]))
     if "inactivity_sec" in data: EXIT_CFG["inactivity_sec"] = max(0, int(data["inactivity_sec"]))
     if "stop_loss_on" in data: EXIT_CFG["stop_loss_on"] = bool(data["stop_loss_on"])
