@@ -101,7 +101,10 @@ def mode_switch():
         if not can_trade():
             return jsonify(ok=False, error="Full wallet (private key) required for live trading"), 400
         LIVE_MODE["enabled"] = True
-        return jsonify(ok=True, mode="live")
+        warning = None
+        if WALLET_STATE["sol_balance"] <= 0:
+            warning = "Warning: Your wallet has 0 SOL balance. Fund your wallet before placing trades."
+        return jsonify(ok=True, mode="live", warning=warning)
     elif mode == "paper":
         LIVE_MODE["enabled"] = False
         return jsonify(ok=True, mode="paper")
@@ -315,6 +318,8 @@ def live_buy():
     usd_amt = float(data.get("usd_amount") or data.get("notional") or 10.0)
     if not mint: return jsonify(ok=False, error="mint required"), 400
     if not can_trade(): return jsonify(ok=False, error="Full wallet required"), 400
+    if WALLET_STATE["sol_balance"] <= 0:
+        return jsonify(ok=False, error="Your wallet has 0 SOL balance. Please fund your wallet before trading."), 400
     import asyncio
     from services.live_exec import live_buy_jupiter
     loop = ensure_loop()
@@ -335,6 +340,8 @@ def live_sell():
     units = float(data.get("units", 0))
     if not mint: return jsonify(ok=False, error="mint required"), 400
     if not can_trade(): return jsonify(ok=False, error="Full wallet required"), 400
+    if WALLET_STATE["sol_balance"] <= 0:
+        return jsonify(ok=False, error="Your wallet has 0 SOL balance. You need SOL to pay transaction fees."), 400
     import asyncio
     from services.live_exec import live_sell_jupiter
     loop = ensure_loop()

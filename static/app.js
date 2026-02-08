@@ -108,7 +108,11 @@ function doMS(){
     if(!confirm('Switch to LIVE? Real SOL!'))return;
   }
   pJ('/mode/switch',{mode:tgt}).then(function(r){return r.json();}).then(function(d){
-    if(d.ok){toast('Mode: '+d.mode.toUpperCase(),d.mode==='live'?'warn':'ok');lM();}
+    if(d.ok){
+      toast('Mode: '+d.mode.toUpperCase(),d.mode==='live'?'warn':'ok');
+      if(d.warning)toast(d.warning,'warn');
+      lM();
+    }
     else toast(d.error||'Failed','warn');
   });
 }
@@ -237,16 +241,27 @@ function doBuy(){
   if(_live)body.usd_amount=body.notional||10;
   pJ(url,body).then(function(r){return r.json();}).then(function(d){
     if(d.ok){var m=_live?'LIVE Bought! sig:'+(d.tx_sig||'').slice(0,12):'Bought @ $'+Number(d.price||d.entry_price||0).toFixed(10);toast(m,'ok');}
-    else toast(d.error||'Failed','warn');loop();
-  });
+    else{
+      var err=d.error||'Failed';
+      toast(err,'warn');
+      if(_live)console.error('[live_buy] Error:',err);
+    }
+    loop();
+  }).catch(function(e){toast('Network error: '+e,'warn');});
 }
 function doSell(){var mint=(G('mIn').value||'').trim();if(!mint){toast('Enter mint','warn');return;}sM2(mint,1);}
 function sM2(mint,frac){
   if(!confirm('Sell '+Math.round(frac*100)+'% of '+sh(mint)+'?'))return;
   var url=_live?'/action/live_sell':'/action/paper_sell';
   pJ(url,{mint:mint,frac:frac,units:0}).then(function(r){return r.json();}).then(function(d){
-    if(d.ok)toast('Sold','ok');else toast(d.error||'Failed','warn');loop();
-  });
+    if(d.ok)toast('Sold','ok');
+    else{
+      var err=d.error||'Failed';
+      toast(err,'warn');
+      if(_live)console.error('[live_sell] Error:',err);
+    }
+    loop();
+  }).catch(function(e){toast('Network error: '+e,'warn');});
 }
 
 /* MAIN */
