@@ -21,11 +21,11 @@ AUTO_CFG = {
     "min_liq": 0.0,
     "only_creates": False,
     "use_indicators": True,
+    "re_entry_cooldown": 120.0,
 }
 
 _LAST_BUY_TS: float = 0.0
 _BOUGHT_TIMES: dict = {}
-_RE_ENTRY_COOLDOWN: float = 120.0
 
 
 def auto_buy_scan():
@@ -118,7 +118,7 @@ def _rank_candidates() -> List[tuple]:
         if rt.in_position:
             continue
         last_buy = _BOUGHT_TIMES.get(mint, 0.0)
-        if last_buy > 0 and (time.time() - last_buy) < _RE_ENTRY_COOLDOWN:
+        if last_buy > 0 and (time.time() - last_buy) < AUTO_CFG["re_entry_cooldown"]:
             continue
         if AUTO_CFG["only_creates"] and not meta.is_create:
             continue

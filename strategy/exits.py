@@ -15,6 +15,7 @@ EXIT_CFG = {
     "stop_loss_on": True,
     "trailing_on": True,
     "breakeven_after_tp": True,
+    "breakeven_buffer_pct": 0.3,
 }
 
 def check_exits():
@@ -58,7 +59,7 @@ def check_exits():
         if EXIT_CFG["stop_loss_on"]:
             # After partial TP: use breakeven stop (entry price) if enabled
             if rt.partial_sold and EXIT_CFG.get("breakeven_after_tp", True):
-                if pnl_pct <= -0.3:
+                if pnl_pct <= -EXIT_CFG["breakeven_buffer_pct"]:
                     _do_sell(mint, price, 1.0, "BE_STOP", pnl_pct, rt)
                     continue
             elif pnl_pct <= -EXIT_CFG["sl_pct"]:
