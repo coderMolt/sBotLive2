@@ -44,11 +44,21 @@ def check_exits():
                 _do_sell(mint, price, 0.5, "TP2", pnl_pct, rt)
                 continue
 
+        # ── Pre-TP trailing: protect unrealized gains before TP1 ──
+        if not rt.partial_sold and EXIT_CFG["trailing_on"]:
+            rt.trailing_high = max(rt.trailing_high or price, price)
+            if pnl_pct > 5.0:
+                drop = (rt.trailing_high - price) / rt.trailing_high * 100.0 if rt.trailing_high > 0 else 0.0
+                effective_trail = EXIT_CFG["trail_pct"] * 2.0
+                if drop >= effective_trail:
+                    _do_sell(mint, price, 1.0, "PRETRAIL", pnl_pct, rt)
+                    continue
+
         # ── Stop loss ──
         if EXIT_CFG["stop_loss_on"]:
             # After partial TP: use breakeven stop (entry price) if enabled
             if rt.partial_sold and EXIT_CFG.get("breakeven_after_tp", True):
-                if pnl_pct <= 0:
+                if pnl_pct <= -0.3:
                     _do_sell(mint, price, 1.0, "BE_STOP", pnl_pct, rt)
                     continue
             elif pnl_pct <= -EXIT_CFG["sl_pct"]:

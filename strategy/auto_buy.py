@@ -24,7 +24,8 @@ AUTO_CFG = {
 }
 
 _LAST_BUY_TS: float = 0.0
-_BOUGHT_SET: set = set()
+_BOUGHT_TIMES: dict = {}
+_RE_ENTRY_COOLDOWN: float = 120.0
 
 
 def auto_buy_scan():
@@ -54,12 +55,7 @@ def auto_buy_scan():
 
         # Dynamic position sizing: scale risk by signal strength
         base_risk = AUTO_CFG["risk_pct"]
-        if score >= 70:
-            risk_mult = 1.3
-        elif score >= 50:
-            risk_mult = 1.0
-        else:
-            risk_mult = 0.7
+        risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 0.8
         notional = BROKER.capital * min(base_risk * risk_mult, 0.20)
         ok_gate, reason = risk_gate(notional)
         if not ok_gate:
@@ -87,7 +83,7 @@ def auto_buy_scan():
                         r.trailing_high = entry
                         r.partial_sold = False
                         BROKER.buy(m, entry, n)
-                        _BOUGHT_SET.add(m)
+                        _BOUGHT_TIMES[m] = time.time()
                         log.info("[auto_buy] LIVE BUY %s @ $%.10f sig=%s", m[:6], entry, (sig or '')[:12])
 
                 asyncio.ensure_future(_do_live_buy(), loop=loop)
@@ -103,7 +99,7 @@ def auto_buy_scan():
                 rt.pos_open_ts = now_iso()
                 rt.trailing_high = price
                 rt.partial_sold = False
-                _BOUGHT_SET.add(mint)
+                _BOUGHT_TIMES[mint] = time.time()
                 bought += 1
                 log.info("[auto_buy] PAPER BUY %s @ $%.10f (score=%.2f)", mint[:6], price, score)
 
@@ -119,7 +115,10 @@ def _rank_candidates() -> List[tuple]:
         rt = TOKENS_RT.get(mint)
         if not rt or not rt.price_usd:
             continue
-        if rt.in_position or mint in _BOUGHT_SET:
+        if rt.in_position:
+            continue
+        last_buy = _BOUGHT_TIMES.get(mint, 0.0)
+        if last_buy > 0 and (time.time() - last_buy) < _RE_ENTRY_COOLDOWN:
             continue
         if AUTO_CFG["only_creates"] and not meta.is_create:
             continue
@@ -166,13 +165,17 @@ def _rank_candidates() -> List[tuple]:
                     score += 10.0  # Ideal buy zone
                 elif r < 30.0:
                     score += 6.0   # Oversold bounce potential
-                elif r > 80.0:
+                elif r <= 80.0:
+                    score += 4.0   # Strong momentum, slightly elevated
+                else:
                     score -= 5.0   # Overbought, penalise
 
-            # MACD: positive histogram = bullish momentum
+            # MACD: positive histogram = bullish momentum (normalised by price)
             m = macd_hist(prices) if len(prices) >= 26 else None
             if m is not None and m > 0:
-                score += min(m * 5.0, 8.0)
+                current_price = prices[-1] if prices else 1.0
+                norm_m = (m / max(current_price, 1e-12)) * 100.0
+                score += min(norm_m * 2.0, 8.0)
 
             # Rate of change: recent momentum
             roc = rate_of_change(prices, period=6) if len(prices) >= 7 else None
