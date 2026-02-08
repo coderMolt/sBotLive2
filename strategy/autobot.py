@@ -187,6 +187,8 @@ def _adapt_active_preset():
     # If losing: tighten stops, reduce risk, raise entry bar
     if win_rate < 0.35 or avg_pnl < -3.0:
         EXIT_CFG["sl_pct"] = max(2.0, EXIT_CFG["sl_pct"] * (1.0 - r * 0.5))
+        if EXIT_CFG.get("sl_amount", 0.0) > 0:
+            EXIT_CFG["sl_amount"] = max(0.5, EXIT_CFG["sl_amount"] * (1.0 - r * 0.5))
         EXIT_CFG["tp_pct"] = max(3.0, EXIT_CFG["tp_pct"] * (1.0 - r * 0.3))
         AUTO_CFG["risk_pct"] = max(0.03, AUTO_CFG["risk_pct"] * (1.0 - r))
         AUTO_CFG["min_buy_count"] = min(30, int(AUTO_CFG["min_buy_count"] * (1.0 + r)))
