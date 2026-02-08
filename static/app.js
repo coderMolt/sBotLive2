@@ -127,9 +127,11 @@ function lM(){
 }
 
 /* AUTOBOT */
+var _slOn=false;
 function tAB(){pJ('/autobot/toggle',{enabled:!_abOn}).then(function(r){return r.json();}).then(function(d){if(d.ok)toast(d.enabled?'Bot ON':'Bot OFF',d.enabled?'ok':'warn');lAB();});}
 function fPr(n){if(!confirm('Force: '+n+'?'))return;pJ('/autobot/force_preset',{preset:n}).then(function(r){return r.json();}).then(function(d){if(d.ok)toast('Set: '+n,'ok');lAB();});}
 function rAB(){if(!confirm('Reset?'))return;pJ('/autobot/reset').then(function(){toast('Reset','ok');lAB();});}
+function tSL(){pJ('/cfg/auto',{stop_loss_on:!_slOn}).then(function(r){return r.json();}).then(function(d){if(d.ok){_slOn=d.exits.stop_loss_on;toast(_slOn?'SL ON':'SL OFF',_slOn?'ok':'warn');lAB();}else{toast('SL toggle failed','warn');}}).catch(function(){toast('SL toggle failed','warn');});}
 
 function lAB(){
   fetch('/autobot/status').then(function(r){return r.json();}).then(function(d){
@@ -141,6 +143,11 @@ function lAB(){
     G('abPr').textContent=d.active_preset?('▸ '+d.active_preset):'-';
     G('abRe').textContent=d.last_switch_reason||'-';
     G('abRk').textContent=fm(d.global_risk_mult,2);
+    _slOn=!!d.stop_loss_on;
+    G('btnSL').textContent=_slOn?'SL ON':'SL OFF';
+    G('btnSL').className=_slOn?'ok':'warn';
+    G('abSL').textContent='SL '+fm(d.sl_pct,1)+'%';
+    G('abSL').className='pill '+(_slOn?'':'muted');
     var c=G('pCards'),h='',ps=d.presets||{};
     for(var n in ps){if(!ps.hasOwnProperty(n))continue;var s=ps[n],a=(n===d.active_preset),w=s.trades>0?(s.wins/s.trades*100):0,av=s.trades>0?s.avg_pnl_pct:0;
       h+='<div class="pc'+(a?' act':'')+'" onclick="fPr(\''+n+'\')">';
@@ -290,6 +297,7 @@ G('btnCpPK').onclick=function(){cpGen('genPK');};
 G('btnMode').onclick=doMS;
 G('btnAB').onclick=tAB;
 G('btnAR').onclick=rAB;
+G('btnSL').onclick=tSL;
 G('btnB').onclick=doBuy;
 G('btnS').onclick=doSell;
 G('btnSC').onclick=sCfg;
