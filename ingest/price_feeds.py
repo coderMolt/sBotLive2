@@ -36,7 +36,7 @@ async def sol_usd_refresher():
         await asyncio.sleep(SOL_USD_POLL_SEC)
 
 
-def _price_universe(max_total: int = 15) -> list:
+def _price_universe(max_total: int = 20) -> list:
     """
     Build a prioritised list of mints to poll prices for.
     Priority: open positions > recently active > everything else.

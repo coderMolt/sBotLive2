@@ -244,9 +244,9 @@ def _evaluate_and_switch():
         log.info("[autobot] all presets losing — risk mult → %.2f", AUTOBOT_STATE["global_risk_mult"])
     elif best_score > 15.0:
         # Recover risk faster when clearly profitable
-        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.08)
+        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.12)
     elif best_score > 5.0:
-        AUTOBOT_STATE["global_risk_mult"] = min(1.3, AUTOBOT_STATE["global_risk_mult"] * 1.03)
+        AUTOBOT_STATE["global_risk_mult"] = min(1.3, AUTOBOT_STATE["global_risk_mult"] * 1.05)
 
     if should_switch:
         # Track active time on old preset

@@ -20,7 +20,7 @@ from services.wallet import (
     wallet_status, wallet_balance_loop, WALLET_STATE, can_trade, generate_wallet
 )
 from strategy.sniper import LIVE_MODE
-from strategy.auto_buy import AUTO_CFG, _BOUGHT_SET
+from strategy.auto_buy import AUTO_CFG, _BOUGHT_TIMES
 from strategy.exits import EXIT_CFG
 from strategy.engine import strategy_tick_loop
 from strategy.autobot import (
@@ -226,7 +226,7 @@ def auto_cfg_set():
 
 @app.post("/cfg/auto/reset_bought")
 def auto_reset_bought():
-    _BOUGHT_SET.clear()
+    _BOUGHT_TIMES.clear()
     return jsonify(ok=True)
 
 @app.get("/autobot/status")
