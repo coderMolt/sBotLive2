@@ -22,6 +22,7 @@ AUTO_CFG = {
     "only_creates": False,
     "use_indicators": True,
     "re_entry_cooldown": 120.0,
+    "pre_buy_safety": True,
 }
 
 _LAST_BUY_TS: float = 0.0
@@ -111,6 +112,7 @@ def _rank_candidates() -> List[tuple]:
     scored = []
     meta_snap = dict(TOKENS_META)
     use_ta = AUTO_CFG.get("use_indicators", True)
+    require_safety = AUTO_CFG.get("pre_buy_safety", True)
     for mint, meta in meta_snap.items():
         rt = TOKENS_RT.get(mint)
         if not rt or not rt.price_usd:
@@ -121,6 +123,9 @@ def _rank_candidates() -> List[tuple]:
         if last_buy > 0 and (time.time() - last_buy) < AUTO_CFG["re_entry_cooldown"]:
             continue
         if AUTO_CFG["only_creates"] and not meta.is_create:
+            continue
+        # Pre-buy safety: skip tokens not yet investigated by enrichment
+        if require_safety and meta.name == "Unknown":
             continue
         if AUTO_CFG["max_score"] < 100 and meta.score_norm > AUTO_CFG["max_score"]:
             continue
