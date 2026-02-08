@@ -78,6 +78,7 @@ def check_exits():
             last_ts = iso_to_ts(rt.updated_at) if rt.updated_at else 0.0
             if last_ts > 0 and (time.time() - last_ts) >= EXIT_CFG["inactivity_sec"]:
                 _do_sell(mint, price, 1.0, "IDLE", pnl_pct, rt)
+                continue
 
 
 def _do_sell(mint, price, frac, reason, pnl_pct, rt):
