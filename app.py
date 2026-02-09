@@ -222,6 +222,14 @@ def auto_cfg_set():
     if "stop_loss_on" in data: EXIT_CFG["stop_loss_on"] = bool(data["stop_loss_on"])
     if "trailing_on" in data: EXIT_CFG["trailing_on"] = bool(data["trailing_on"])
     if "breakeven_after_tp" in data: EXIT_CFG["breakeven_after_tp"] = bool(data["breakeven_after_tp"])
+    if "user_sl_pct" in data:
+        v = data["user_sl_pct"]
+        if v is None:
+            AUTOBOT_STATE["user_sl_pct"] = None          # clear override
+        else:
+            val = max(0.1, min(100.0, float(v)))
+            AUTOBOT_STATE["user_sl_pct"] = val
+            EXIT_CFG["sl_pct"] = val                      # apply immediately
     if "use_indicators" in data: AUTO_CFG["use_indicators"] = bool(data["use_indicators"])
     if "pre_buy_safety" in data: AUTO_CFG["pre_buy_safety"] = bool(data["pre_buy_safety"])
     return jsonify(ok=True, auto=AUTO_CFG, exits=EXIT_CFG)

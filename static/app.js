@@ -132,7 +132,7 @@ function tAB(){pJ('/autobot/toggle',{enabled:!_abOn}).then(function(r){return r.
 function fPr(n){if(!confirm('Force: '+n+'?'))return;pJ('/autobot/force_preset',{preset:n}).then(function(r){return r.json();}).then(function(d){if(d.ok)toast('Set: '+n,'ok');lAB();});}
 function rAB(){if(!confirm('Reset?'))return;pJ('/autobot/reset').then(function(){toast('Reset','ok');lAB();});}
 function tSL(){pJ('/cfg/auto',{stop_loss_on:!_slOn}).then(function(r){return r.json();}).then(function(d){if(d.ok){_slOn=d.exits.stop_loss_on;toast(_slOn?'SL ON':'SL OFF',_slOn?'ok':'warn');lAB();}else{toast('SL toggle failed','warn');}}).catch(function(){toast('SL toggle failed','warn');});}
-
+function setUSL(){var btn=G('btnUSL');if(btn.textContent==='Clear'){pJ('/cfg/auto',{user_sl_pct:null}).then(function(r){return r.json();}).then(function(d){if(d.ok){G('uSL').value='';toast('SL user override cleared','ok');lAB();}}).catch(function(){toast('SL clear failed','warn');});return;}var v=G('uSL').value;if(!v||isNaN(parseFloat(v))){toast('Enter a SL %','warn');return;}var pct=parseFloat(v);if(pct<0.1){toast('SL must be >= 0.1%','warn');return;}pJ('/cfg/auto',{user_sl_pct:pct}).then(function(r){return r.json();}).then(function(d){if(d.ok){toast('SL set to '+pct+'%','ok');lAB();}}).catch(function(){toast('SL set failed','warn');});}
 function lAB(){
   fetch('/autobot/status').then(function(r){return r.json();}).then(function(d){
     _abOn=d.enabled;
@@ -146,8 +146,9 @@ function lAB(){
     _slOn=!!d.stop_loss_on;
     G('btnSL').textContent=_slOn?'SL ON':'SL OFF';
     G('btnSL').className=_slOn?'ok':'warn';
-    G('abSL').textContent='SL '+fm(d.sl_pct,1)+'%';
+    G('abSL').textContent='SL '+fm(d.sl_pct,1)+'%'+(d.user_sl_pct!=null?' (user)':'');
     G('abSL').className='pill '+(_slOn?'':'muted');
+    if(d.user_sl_pct!=null){G('uSL').value=d.user_sl_pct;G('btnUSL').textContent='Clear';}else{G('btnUSL').textContent='Set';}
     var c=G('pCards'),h='',ps=d.presets||{};
     for(var n in ps){if(!ps.hasOwnProperty(n))continue;var s=ps[n],a=(n===d.active_preset),w=s.trades>0?(s.wins/s.trades*100):0,av=s.trades>0?s.avg_pnl_pct:0;
       h+='<div class="pc'+(a?' act':'')+'" onclick="fPr(\''+n+'\')">';
@@ -298,6 +299,7 @@ G('btnMode').onclick=doMS;
 G('btnAB').onclick=tAB;
 G('btnAR').onclick=rAB;
 G('btnSL').onclick=tSL;
+G('btnUSL').onclick=setUSL;
 G('btnB').onclick=doBuy;
 G('btnS').onclick=doSell;
 G('btnSC').onclick=sCfg;
