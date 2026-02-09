@@ -224,10 +224,10 @@ def auto_cfg_set():
     if "breakeven_after_tp" in data: EXIT_CFG["breakeven_after_tp"] = bool(data["breakeven_after_tp"])
     if "user_sl_pct" in data:
         v = data["user_sl_pct"]
-        if v is None or v == "":
+        if v is None:
             AUTOBOT_STATE["user_sl_pct"] = None          # clear override
         else:
-            val = max(0.1, float(v))
+            val = max(0.1, min(100.0, float(v)))
             AUTOBOT_STATE["user_sl_pct"] = val
             EXIT_CFG["sl_pct"] = val                      # apply immediately
     if "use_indicators" in data: AUTO_CFG["use_indicators"] = bool(data["use_indicators"])

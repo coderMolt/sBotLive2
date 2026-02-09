@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from strategy.exits import EXIT_CFG
+from strategy.auto_buy import AUTO_CFG
 from strategy.autobot import AUTOBOT_STATE, _apply_preset, _adapt_active_preset, autobot_get_status, PRESET_STATS, PRESET_TRADES
 
 
@@ -14,12 +15,14 @@ class TestUserSLOverride(unittest.TestCase):
 
     def setUp(self):
         # Save originals so we can restore after each test
-        self._orig_sl = EXIT_CFG["sl_pct"]
+        self._orig_exit_cfg = dict(EXIT_CFG)
+        self._orig_auto_cfg = dict(AUTO_CFG)
         self._orig_user_sl = AUTOBOT_STATE["user_sl_pct"]
         self._orig_preset = AUTOBOT_STATE["active_preset"]
 
     def tearDown(self):
-        EXIT_CFG["sl_pct"] = self._orig_sl
+        EXIT_CFG.update(self._orig_exit_cfg)
+        AUTO_CFG.update(self._orig_auto_cfg)
         AUTOBOT_STATE["user_sl_pct"] = self._orig_user_sl
         AUTOBOT_STATE["active_preset"] = self._orig_preset
 
