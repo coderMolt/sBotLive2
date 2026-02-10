@@ -156,7 +156,7 @@ def _rank_candidates() -> List[tuple]:
             score += min(max(rise_pct, 0) / 50.0, 1.0) * 20.0
 
         # ── Buy velocity bonus (10 pts max) ──
-        if rt.buy_count and rt.buy_count > 0:
+        if rt.buy_count > 0:
             buy_velocity = rt.buy_count / max(total_txns, 1)
             score += min(buy_velocity, 1.0) * 10.0
 
