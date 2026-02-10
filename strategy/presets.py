@@ -170,6 +170,34 @@ PRESETS: Dict[str, Dict[str, Any]] = {
             "breakeven_after_tp": True,
         },
     },
+    "turbo": {
+        "label": "Turbo",
+        "desc": "Maximum returns in short timeframe, high risk tolerance, fast recycling",
+        "auto": {
+            "min_buy_ratio": 0.55,
+            "min_buy_count": 3,
+            "min_price_rise_pct": 1.0,
+            "max_score": 95,
+            "min_liq": 0,
+            "only_creates": False,
+            "risk_pct": 0.18,
+            "max_open": 6,
+            "cooldown_sec": 4,
+            "use_indicators": True,
+        },
+        "exits": {
+            "tp_pct": 15.0,
+            "tp2_pct": 35.0,
+            "tp3_pct": 70.0,
+            "sl_pct": 8.0,
+            "sl_amount": 0.0,
+            "trail_pct": 4.0,
+            "inactivity_sec": 90,
+            "stop_loss_on": True,
+            "trailing_on": True,
+            "breakeven_after_tp": True,
+        },
+    },
 }
 
 def get_preset_names() -> List[str]:

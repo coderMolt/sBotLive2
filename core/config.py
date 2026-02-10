@@ -14,12 +14,12 @@ TARGET_ENTRY_PRICE = float(os.getenv("TARGET_ENTRY_PRICE", "0.0"))
 
 # Risk
 RISK_PCT = float(os.getenv("RISK_PCT", "0.10"))
-MAX_GROSS_EXPOSURE_PCT = float(os.getenv("MAX_GROSS_EXPOSURE_PCT", "0.60"))
-MAX_OPEN_POS = int(os.getenv("MAX_OPEN_POS", "4"))
+MAX_GROSS_EXPOSURE_PCT = float(os.getenv("MAX_GROSS_EXPOSURE_PCT", "0.85"))
+MAX_OPEN_POS = int(os.getenv("MAX_OPEN_POS", "6"))
 
 # Session controls
 SESSION_PT_PCT = float(os.getenv("SESSION_PT_PCT", "0.0"))
-SESSION_SL_PCT = float(os.getenv("SESSION_SL_PCT", "6.0"))
+SESSION_SL_PCT = float(os.getenv("SESSION_SL_PCT", "15.0"))
 
 # RPC
 RPC_URL = os.getenv("RPC_URL", "https://api.mainnet-beta.solana.com")

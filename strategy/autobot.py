@@ -21,9 +21,9 @@ Every EVAL_WINDOW_SEC it:
 5. Adapts parameters within the active preset based on recent trade outcomes
 """
 
-EVAL_WINDOW_SEC = 90           # Re-evaluate every N seconds (faster adaptation)
+EVAL_WINDOW_SEC = 45           # Re-evaluate every N seconds (faster adaptation)
 MIN_TRADES_TO_JUDGE = 2        # Need at least N trades before switching
-COLD_START_PRESET = "momentum" # Default on first run
+COLD_START_PRESET = "turbo"    # Default on first run — maximise early returns
 ADAPTATION_RATE = 0.20         # How much to nudge parameters (0-1)
 
 AUTOBOT_STATE = {
@@ -69,7 +69,7 @@ def _apply_preset(name: str):
     a = p.get("auto", {})
     for k, v in a.items():
         if k == "risk_pct":
-            AUTO_CFG[k] = max(0.02, min(0.20, v * risk_mult))
+            AUTO_CFG[k] = max(0.02, min(0.25, v * risk_mult))
         elif k in AUTO_CFG:
             AUTO_CFG[k] = v
 
@@ -205,7 +205,8 @@ def _adapt_active_preset():
         EXIT_CFG["trail_pct"] = min(15.0, EXIT_CFG["trail_pct"] * (1.0 + r * 0.3))
         EXIT_CFG["tp_pct"] = min(50.0, EXIT_CFG["tp_pct"] * (1.0 + r * 0.2))
         EXIT_CFG["tp2_pct"] = min(80.0, EXIT_CFG.get("tp2_pct", 40.0) * (1.0 + r * 0.2))
-        AUTO_CFG["risk_pct"] = min(0.20, AUTO_CFG["risk_pct"] * (1.0 + r * 0.5))
+        EXIT_CFG["tp3_pct"] = min(120.0, EXIT_CFG.get("tp3_pct", 75.0) * (1.0 + r * 0.15))
+        AUTO_CFG["risk_pct"] = min(0.25, AUTO_CFG["risk_pct"] * (1.0 + r * 0.5))
         AUTO_CFG["cooldown_sec"] = max(3, int(AUTO_CFG["cooldown_sec"] * (1.0 - r * 0.2)))
         log.info("[autobot] adapt: loosening (win=%.0f%% avg=%.1f%%)", win_rate * 100, avg_pnl)
 
@@ -251,9 +252,9 @@ def _evaluate_and_switch():
         log.info("[autobot] all presets losing — risk mult → %.2f", AUTOBOT_STATE["global_risk_mult"])
     elif best_score > 15.0:
         # Recover risk faster when clearly profitable
-        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.12)
+        AUTOBOT_STATE["global_risk_mult"] = min(1.8, AUTOBOT_STATE["global_risk_mult"] * 1.15)
     elif best_score > 5.0:
-        AUTOBOT_STATE["global_risk_mult"] = min(1.3, AUTOBOT_STATE["global_risk_mult"] * 1.05)
+        AUTOBOT_STATE["global_risk_mult"] = min(1.5, AUTOBOT_STATE["global_risk_mult"] * 1.08)
 
     if should_switch:
         # Track active time on old preset

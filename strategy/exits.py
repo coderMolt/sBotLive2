@@ -9,6 +9,7 @@ from services.broker import BROKER
 EXIT_CFG = {
     "tp_pct": 20.0,
     "tp2_pct": 40.0,
+    "tp3_pct": 75.0,
     "sl_pct": 10.0,
     "sl_amount": 0.0,
     "trail_pct": 5.0,
@@ -37,6 +38,14 @@ def check_exits():
         if not rt.partial_sold and pnl_pct >= EXIT_CFG["tp_pct"]:
             _do_sell(mint, price, 0.5, "TP50", pnl_pct, rt)
             continue
+
+        # ── Tier 3 TP: sell remaining at tp3_pct (check before TP2 — higher threshold) ──
+        tp3 = EXIT_CFG.get("tp3_pct", 0.0)
+        if rt.partial_sold and tp3 > 0 and pnl_pct >= tp3:
+            remaining = BROKER.pos_units.get(mint, 0.0)
+            if remaining > 1e-12:
+                _do_sell(mint, price, 1.0, "TP3", pnl_pct, rt)
+                continue
 
         # ── Tier 2 TP: sell 50% of remaining at tp2_pct ──
         tp2 = EXIT_CFG.get("tp2_pct", 0.0)
