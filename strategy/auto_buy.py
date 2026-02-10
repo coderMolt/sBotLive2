@@ -21,7 +21,7 @@ AUTO_CFG = {
     "min_liq": 0.0,
     "only_creates": False,
     "use_indicators": True,
-    "re_entry_cooldown": 120.0,
+    "re_entry_cooldown": 60.0,
     "pre_buy_safety": True,
 }
 
@@ -56,8 +56,8 @@ def auto_buy_scan():
 
         # Dynamic position sizing: scale risk by signal strength
         base_risk = AUTO_CFG["risk_pct"]
-        risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 0.8
-        notional = BROKER.capital * min(base_risk * risk_mult, 0.20)
+        risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 1.0
+        notional = BROKER.capital * min(base_risk * risk_mult, 0.25)
         ok_gate, reason = risk_gate(notional)
         if not ok_gate:
             continue
@@ -154,6 +154,11 @@ def _rank_candidates() -> List[tuple]:
         if rt.initial_price and rt.price_usd and rt.initial_price > 0:
             rise_pct = (rt.price_usd - rt.initial_price) / rt.initial_price * 100.0
             score += min(max(rise_pct, 0) / 50.0, 1.0) * 20.0
+
+        # ── Buy velocity bonus (10 pts max) ──
+        if rt.buy_count and rt.buy_count > 0:
+            buy_velocity = rt.buy_count / max(total_txns, 1)
+            score += min(buy_velocity, 1.0) * 10.0
 
         # ── Risk score bonus (10 pts max) ──
         if meta.score_norm > 0:
