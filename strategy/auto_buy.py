@@ -56,8 +56,8 @@ def auto_buy_scan():
 
         # Dynamic position sizing: scale risk by signal strength
         base_risk = AUTO_CFG["risk_pct"]
-        risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 1.0
-        notional = BROKER.capital * min(base_risk * risk_mult, 0.25)
+        risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 0.3  # Max multiplier is 1.0
+        notional = BROKER.capital * min(base_risk * risk_mult, 0.10) # Cap at 10% max
         ok_gate, reason = risk_gate(notional)
         if not ok_gate:
             continue

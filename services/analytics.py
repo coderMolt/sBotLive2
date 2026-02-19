@@ -36,7 +36,19 @@ def broker_perf() -> Dict[str, Any]:
     best = max((t.get("pnl_pct", 0) for t in sells), default=0.0)
     worst = min((t.get("pnl_pct", 0) for t in sells), default=0.0)
 
-    curve = [t["capital"] for t in trades] or [BROKER.initial]
+    realized_equity = BROKER.initial
+    curve = [realized_equity]
+    for t in sells:
+        units = t.get("units", 0.0)
+        price = t.get("price", 0.0)
+        entry = t.get("entry", 0.0)
+        fee = BROKER.fee
+        rev = units * price * (1 - fee)
+        cost = units * entry * (1 + fee)
+        net_pnl = rev - cost
+        realized_equity += net_pnl
+        curve.append(realized_equity)
+
     peak = -1e18
     max_dd = 0.0
     for c in curve:
