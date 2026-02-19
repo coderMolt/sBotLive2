@@ -7,13 +7,13 @@ from core.logger import log
 from services.broker import BROKER
 
 EXIT_CFG = {
-    "tp_pct": 20.0,
-    "tp2_pct": 40.0,
-    "tp3_pct": 75.0,
-    "sl_pct": 10.0,
+    "tp_pct": 15.0,
+    "tp2_pct": 30.0,
+    "tp3_pct": 60.0,
+    "sl_pct": 7.0,
     "sl_amount": 0.0,
-    "trail_pct": 5.0,
-    "inactivity_sec": 300,
+    "trail_pct": 4.0,
+    "inactivity_sec": 180,
     "stop_loss_on": True,
     "trailing_on": True,
     "breakeven_after_tp": True,
