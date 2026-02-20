@@ -208,7 +208,23 @@ function renderOptCbs(activePresets){
   var c=G('optPrCards'),h='';
   for(var i=0;i<_allPresets.length;i++){
     var p=_allPresets[i];
-    var chk=activePresets.indexOf(p)>=0?'checked':'';
+    // Only check the box if the optimizer is running and it's an active preset,
+    // OR if the optimizer is stopped and it was previously selected.
+    // We don't want to overwrite user selection while stopped.
+    var isChecked = false;
+    if (_optOn) {
+      isChecked = activePresets.indexOf(p)>=0;
+    } else {
+      // If stopped, preserve the current DOM state if it exists, otherwise use activePresets
+      var existingCb = document.querySelector('.opt-cb[value="'+p+'"]');
+      if (existingCb) {
+        isChecked = existingCb.checked;
+      } else {
+        isChecked = activePresets.indexOf(p)>=0;
+      }
+    }
+    
+    var chk=isChecked?'checked':'';
     var dis=_optOn?'disabled':'';
     h+='<label class="pill" style="cursor:pointer"><input type="checkbox" class="opt-cb" value="'+p+'" '+chk+' '+dis+'> '+p+'</label>';
   }
