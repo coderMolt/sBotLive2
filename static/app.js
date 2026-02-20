@@ -160,6 +160,61 @@ function lAB(){
   }).catch(function(){});
 }
 
+/* OPTIMIZER */
+var _optOn=false;
+var _allPresets=[];
+function tOpt(){
+  var sel=[];
+  var cbs=document.querySelectorAll('.opt-cb');
+  for(var i=0;i<cbs.length;i++){if(cbs[i].checked)sel.push(cbs[i].value);}
+  if(sel.length===0){toast('Select at least one preset','warn');return;}
+  
+  var b={
+    enabled:!_optOn,
+    presets:sel.join(','),
+    target_return:Number(G('optTR').value)||10.0,
+    max_loss:Number(G('optML').value)||-10.0
+  };
+  pJ('/optimizer/toggle',b).then(function(r){return r.json();}).then(function(d){
+    if(d.ok){toast(d.state.enabled?'Optimizer ON':'Optimizer OFF',d.state.enabled?'ok':'warn');lOpt();}
+  });
+}
+function lOpt(){
+  fetch('/optimizer/status').then(function(r){return r.json();}).then(function(d){
+    _optOn=d.enabled;
+    G('btnOpt').textContent=d.enabled?'Stop':'Start';
+    G('btnOpt').className=d.enabled?'warn':'gold';
+    G('optSt').textContent=d.enabled?'🔄 ON':'OFF';
+    G('optSt').className='pill '+(d.enabled?'gold':'muted');
+    G('optMsg').textContent=d.status_msg||'Idle';
+    
+    if(_allPresets.length===0){
+      fetch('/presets').then(function(r){return r.json();}).then(function(pd){
+        _allPresets=Object.keys(pd);
+        renderOptCbs(d.presets);
+      });
+    } else {
+      renderOptCbs(d.presets);
+    }
+    
+    if(!d.enabled){
+      G('optTR').value=d.target_return;
+      G('optML').value=d.max_loss;
+    }
+  }).catch(function(){});
+}
+
+function renderOptCbs(activePresets){
+  var c=G('optPrCards'),h='';
+  for(var i=0;i<_allPresets.length;i++){
+    var p=_allPresets[i];
+    var chk=activePresets.indexOf(p)>=0?'checked':'';
+    var dis=_optOn?'disabled':'';
+    h+='<label class="pill" style="cursor:pointer"><input type="checkbox" class="opt-cb" value="'+p+'" '+chk+' '+dis+'> '+p+'</label>';
+  }
+  c.innerHTML=h;
+}
+
 /* CONFIG */
 function lCfg(){
   fetch('/cfg/auto').then(function(r){return r.json();}).then(function(d){
@@ -274,7 +329,7 @@ function sM2(mint,frac){
 
 /* MAIN */
 function loop(){
-  Promise.all([lPf(),lSt(),lPos(),lSl(),lTk(),lAB(),lW(),lM()])
+  Promise.all([lPf(),lSt(),lPos(),lSl(),lTk(),lAB(),lOpt(),lW(),lM()])
   .catch(function(){}).then(function(){
     var s=Number(G('rSel').value)||5;setTimeout(loop,s*1000);
   });
@@ -300,6 +355,7 @@ G('btnAB').onclick=tAB;
 G('btnAR').onclick=rAB;
 G('btnSL').onclick=tSL;
 G('btnUSL').onclick=setUSL;
+G('btnOpt').onclick=tOpt;
 G('btnB').onclick=doBuy;
 G('btnS').onclick=doSell;
 G('btnSC').onclick=sCfg;

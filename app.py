@@ -27,6 +27,7 @@ from strategy.autobot import (
     AUTOBOT_STATE, autobot_loop, autobot_get_status, _apply_preset, PRESET_STATS, PRESET_TRADES
 )
 from strategy.presets import PRESETS
+from services.optimizer_service import OPTIMIZER_STATE, optimizer_loop
 
 app = Flask("sleek_snipe_v2")
 
@@ -276,6 +277,29 @@ def autobot_reset():
     AUTOBOT_STATE["eval_count"] = 0; AUTOBOT_STATE["global_risk_mult"] = 1.0
     return jsonify(ok=True)
 
+@app.get("/optimizer/status")
+def optimizer_status():
+    return jsonify(OPTIMIZER_STATE)
+
+@app.post("/optimizer/toggle")
+def optimizer_toggle():
+    data = request.get_json(force=True) or {}
+    enable = bool(data.get("enabled", not OPTIMIZER_STATE["enabled"]))
+    OPTIMIZER_STATE["enabled"] = enable
+    if enable:
+        if "presets" in data:
+            OPTIMIZER_STATE["presets"] = [p.strip() for p in data["presets"].split(",") if p.strip()]
+        if "target_return" in data:
+            OPTIMIZER_STATE["target_return"] = float(data["target_return"])
+        if "max_loss" in data:
+            OPTIMIZER_STATE["max_loss"] = float(data["max_loss"])
+        OPTIMIZER_STATE["status_msg"] = "Running"
+        OPTIMIZER_STATE["last_switch_ts"] = 0.0 # Force immediate switch
+        AUTOBOT_STATE["enabled"] = True
+    else:
+        OPTIMIZER_STATE["status_msg"] = "Stopped"
+    return jsonify(ok=True, state=OPTIMIZER_STATE)
+
 @app.get("/presets")
 def presets_list():
     out = {}
@@ -381,7 +405,7 @@ def start_background_tasks():
     spawn(loop, enrichment_loop())
     spawn(loop, autobot_loop())
     spawn(loop, wallet_balance_loop())
-
+    spawn(loop, optimizer_loop())
 if __name__ == "__main__":
     start_background_tasks()
     log.info("starting sleek_snipe_v2 on %s:%d", DASHBOARD_HOST, DASHBOARD_PORT)
