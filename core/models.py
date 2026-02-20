@@ -12,6 +12,10 @@ class TokenMeta:
     risk_ok: bool = True
     total_liquidity: float = 0.0
     score_norm: float = 0.0
+    top_10_holder_pct: float = 0.0
+    creator_pct: float = 0.0
+    has_freeze_auth: bool = False
+    has_mint_auth: bool = False
 
 @dataclass
 class TokenRuntime:

@@ -90,4 +90,37 @@ def update_meta_from_rugcheck(mint: str, rep: Dict[str, Any]):
         tm.score_norm = score
     if liq > 0:
         tm.total_liquidity = liq
+    
+    # Parse advanced risks
+    risks = rep.get("risks") or []
+    for r in risks:
+        r_name = r.get("name", "")
+        r_val = r.get("value", "")
+        if r_name == "Freeze Authority still enabled":
+            tm.has_freeze_auth = True
+        if r_name == "Mint Authority still enabled":
+            tm.has_mint_auth = True
+            
+    # Parse holder distribution
+    top_holders = rep.get("topHolders") or []
+    creator_addr = rep.get("creator") or ""
+    
+    top_10_pct = 0.0
+    creator_pct = 0.0
+    
+    for i, h in enumerate(top_holders):
+        pct = float(h.get("pct", 0.0))
+        addr = h.get("address", "")
+        
+        # Skip known pools (Raydium, Pump) from concentration calculation
+        if "raydium" not in addr.lower() and "pump" not in addr.lower():
+            if i < 10:
+                top_10_pct += pct
+                
+        if addr == creator_addr:
+            creator_pct = pct
+            
+    tm.top_10_holder_pct = top_10_pct
+    tm.creator_pct = creator_pct
+
     tm.created_at = tm.created_at or now_iso()

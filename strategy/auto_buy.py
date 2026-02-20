@@ -23,6 +23,10 @@ AUTO_CFG = {
     "use_indicators": True,
     "re_entry_cooldown": 60.0,
     "pre_buy_safety": True,
+    "max_creator_pct": 10.0,
+    "max_top10_pct": 40.0,
+    "reject_freeze_auth": True,
+    "reject_mint_auth": True,
 }
 
 _LAST_BUY_TS: float = 0.0
@@ -57,7 +61,7 @@ def auto_buy_scan():
         # Dynamic position sizing: scale risk by signal strength
         base_risk = AUTO_CFG["risk_pct"]
         risk_mult = 0.7 + (min(score, 100.0) / 100.0) * 0.3  # Max multiplier is 1.0
-        notional = BROKER.capital * min(base_risk * risk_mult, 0.10) # Cap at 10% max
+        notional = BROKER.capital * min(base_risk * risk_mult, 0.50) # Cap at 50% max
         ok_gate, reason = risk_gate(notional)
         if not ok_gate:
             continue
@@ -131,6 +135,17 @@ def _rank_candidates() -> List[tuple]:
             continue
         if AUTO_CFG["min_liq"] > 0 and meta.total_liquidity < AUTO_CFG["min_liq"]:
             continue
+            
+        # Advanced Safety Checks
+        if AUTO_CFG.get("reject_freeze_auth", True) and getattr(meta, "has_freeze_auth", False):
+            continue
+        if AUTO_CFG.get("reject_mint_auth", True) and getattr(meta, "has_mint_auth", False):
+            continue
+        if AUTO_CFG.get("max_creator_pct", 100.0) < getattr(meta, "creator_pct", 0.0):
+            continue
+        if AUTO_CFG.get("max_top10_pct", 100.0) < getattr(meta, "top_10_holder_pct", 0.0):
+            continue
+            
         total_txns = (rt.buy_count or 0) + (rt.sell_count or 0)
         if total_txns < AUTO_CFG["min_buy_count"]:
             continue

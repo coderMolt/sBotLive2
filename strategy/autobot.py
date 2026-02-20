@@ -23,7 +23,7 @@ Every EVAL_WINDOW_SEC it:
 
 EVAL_WINDOW_SEC = 45           # Re-evaluate every N seconds (faster adaptation)
 MIN_TRADES_TO_JUDGE = 2        # Need at least N trades before switching
-COLD_START_PRESET = "turbo"    # Default on first run — maximise early returns
+COLD_START_PRESET = "conservative"    # Default on first run — maximise early returns
 ADAPTATION_RATE = 0.20         # How much to nudge parameters (0-1)
 
 AUTOBOT_STATE = {

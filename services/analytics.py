@@ -59,7 +59,7 @@ def broker_perf() -> Dict[str, Any]:
     snap = broker_snapshot()
     return {
         "capital": float(BROKER.capital),
-        "return_percent": float((BROKER.capital - BROKER.initial) / BROKER.initial * 100.0),
+        "return_percent": float((snap["equity"] - BROKER.initial) / BROKER.initial * 100.0),
         "max_dd_percent": float(max_dd * 100.0),
         "trades": len(trades),
         "win_rate_percent": (wins / len(sells) * 100.0) if sells else 0.0,
