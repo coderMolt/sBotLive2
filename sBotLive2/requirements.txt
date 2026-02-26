@@ -1,0 +1,8 @@
+flask
+httpx
+websockets
+solders
+base58
+numpy
+pandas
+python-dotenv

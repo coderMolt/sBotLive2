@@ -1,0 +1,32 @@
+solanaBot/
+├── app.py
+├── requirements.txt
+├── templates/
+│   └── index.html
+├── core/
+│   ├── __init__.py
+│   ├── config.py
+│   ├── events.py
+│   ├── logger.py
+│   ├── models.py
+│   ├── state.py
+│   ├── ta.py
+│   └── utils.py
+├── ingest/
+│   ├── __init__.py
+│   ├── logs_ws.py
+│   ├── poller.py
+│   ├── price_feeds.py
+│   └── pumpportal.py
+├── services/
+│   ├── __init__.py
+│   ├── analytics.py
+│   ├── broker.py
+│   ├── cleanup.py
+│   ├── live_exec.py
+│   ├── risk.py
+│   └── scheduler.py
+└── strategy/
+    ├── __init__.py
+    ├── session.py
+    └── sniper.py
