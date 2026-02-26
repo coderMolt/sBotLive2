@@ -1,0 +1,7 @@
+nohup: ignoring input
+2026-02-26 02:43:27,346 INFO httpx - HTTP Request: GET https://public.jupiterapi.com/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000&slippageBps=5000 "HTTP/1.1 200 OK"
+2026-02-26 02:43:27,411 INFO httpx - HTTP Request: POST https://public.jupiterapi.com/swap "HTTP/1.1 200 OK"
+[2026-02-26 02:43:27] ATTEMPT 1: Using Jupiter endpoint: https://public.jupiterapi.com/quote
+QUOTE OK, outAmount: 879844
+SWAP_TX OK (len=1096)
+SUCCESS on attempt 1

@@ -33,7 +33,7 @@ JUP_QUOTE = f"{JUP_BASE}/quote"
 JUP_SWAP  = f"{JUP_BASE}/swap"
 
 # Slippage for live Jupiter swaps (pump/meme tokens need 3000-5000 bps)
-SLIPPAGE_BPS    = int(os.getenv("SLIPPAGE_BPS", "3000"))    # 30% default for meme coins
+SLIPPAGE_BPS    = int(os.getenv("SLIPPAGE_BPS", "5000"))    # 50% default for meme coins
 MIN_NOTIONAL_USD = float(os.getenv("MIN_NOTIONAL_USD", "2.0"))  # never trade below $2
 # Priority fee per tx — 500_000 lamports = 0.0005 SOL. Raise if txs keep failing on-chain.
 PRIORITY_FEE_LAMPORTS = int(os.getenv("PRIORITY_FEE_LAMPORTS", "500000"))

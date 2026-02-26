@@ -304,26 +304,42 @@ async def live_buy_jupiter(
         mint[:8], usd_amount, sol_amount, lamports,
     )
 
-    # Step 1: Get quote
-    quote = await _get_quote(SOL_MINT, mint, lamports, slippage_bps)
-    if not quote:
-        return False, None, "no_route_found"
+    # Try the full quote -> swap -> sign/send flow, retrying once on transient
+    # "Blockhash not found" errors which can occur if the blockhash expires
+    # between swap creation and sending.
+    attempts = 2
+    last_err = None
+    for attempt in range(attempts):
+        # Step 1: Get quote
+        quote = await _get_quote(SOL_MINT, mint, lamports, slippage_bps)
+        if not quote:
+            return False, None, "no_route_found"
 
-    out_amount_raw = int(quote.get("outAmount", 0))
-    log.info("[live] quote: %d lamports -> %d tokens", lamports, out_amount_raw)
+        out_amount_raw = int(quote.get("outAmount", 0))
+        log.info("[live] quote: %d lamports -> %d tokens", lamports, out_amount_raw)
 
-    # Step 2: Get swap transaction
-    swap_b64 = await _get_swap_tx(quote, pubkey)
-    if not swap_b64:
-        return False, None, "swap_tx_creation_failed"
+        # Step 2: Get swap transaction
+        swap_b64 = await _get_swap_tx(quote, pubkey)
+        if not swap_b64:
+            return False, None, "swap_tx_creation_failed"
 
-    # Step 3: Sign and send
-    ok, sig = await _sign_and_send(swap_b64)
-    if not ok:
-        return False, None, sig
+        # Step 3: Sign and send
+        ok, res = await _sign_and_send(swap_b64)
+        if ok:
+            # Success
+            return True, None, res
 
-    log.info("[live] BUY sent: %s", sig[:20])
+        # If transient blockhash error, retry the flow once
+        last_err = res
+        if isinstance(res, str) and "Blockhash not found" in res:
+            log.warning("[live] transient blockhash error, retrying (%d/%d)", attempt + 1, attempts)
+            await asyncio.sleep(0.5)
+            continue
+        # Non-retryable error
+        return False, None, res
 
+    # If we exhausted retries
+    return False, None, last_err or "swap_failed"
     # Step 4: Confirm — tx must land on-chain before position is recorded
     confirmed = await _confirm_tx(sig, timeout_sec=45.0)
     if not confirmed:

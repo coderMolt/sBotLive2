@@ -69,6 +69,9 @@ def _apply_preset(name: str):
     a = p.get("auto", {})
     for k, v in a.items():
         if k == "risk_pct":
+            # Don't override risk_pct if the user has set a custom value
+            if AUTOBOT_STATE.get("user_risk_pct") is not None:
+                continue
             AUTO_CFG[k] = max(0.02, min(0.15, v * risk_mult))  # Cap at 15% per trade (was 25%)
         elif k in AUTO_CFG:
             AUTO_CFG[k] = v

@@ -272,6 +272,7 @@ function lCfg(){
     if(!d.ok)return;var a=d.auto,e=d.exits;
     G('aE').checked=!!a.enabled;G('aMO').value=a.max_open;G('aCD').value=a.cooldown_sec;
     G('aRP').value=Math.round((a.risk_pct||.1)*100);G('aOC').checked=!!a.only_creates;
+    if(d.slippage_bps!=null){G('aSLIP').value=d.slippage_bps;} 
     G('aMR').value=Math.round((a.min_buy_ratio||.55)*100);G('aMT').value=a.min_buy_count;
     G('aMRi').value=a.min_price_rise_pct;G('aMS').value=a.max_score;G('aML').value=a.min_liq;
     G('eTP').value=e.tp_pct;G('eSL').value=e.sl_pct;G('eSLA').value=e.sl_amount||0;G('eSLO').checked=!!e.stop_loss_on;
@@ -282,7 +283,7 @@ function lCfg(){
 
 function sCfg(){
   var b={enabled:!!G('aE').checked,max_open:Number(G('aMO').value)||3,cooldown_sec:Number(G('aCD').value)||15,
-    risk_pct:Number(G('aRP').value)||10,min_buy_ratio:Number(G('aMR').value)||55,
+    risk_pct:Number(G('aRP').value)||10,slippage_bps:Number(G('aSLIP').value)||3000,min_buy_ratio:Number(G('aMR').value)||55,
     min_buy_count:Number(G('aMT').value)||5,min_price_rise_pct:Number(G('aMRi').value)||0,
     max_score:Number(G('aMS').value)||100,min_liq:Number(G('aML').value)||0,
     only_creates:!!G('aOC').checked,tp_pct:Number(G('eTP').value)||20,

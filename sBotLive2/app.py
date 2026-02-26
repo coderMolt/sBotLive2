@@ -276,7 +276,8 @@ def sells_recent():
 
 @app.get("/cfg/auto")
 def auto_cfg_get():
-    return jsonify(ok=True, auto=AUTO_CFG, exits=EXIT_CFG)
+    from core.config import SLIPPAGE_BPS
+    return jsonify(ok=True, auto=AUTO_CFG, exits=EXIT_CFG, slippage_bps=SLIPPAGE_BPS)
 
 @app.post("/cfg/auto")
 def auto_cfg_set():
@@ -285,7 +286,14 @@ def auto_cfg_set():
     if "max_open" in data: AUTO_CFG["max_open"] = max(1, int(data["max_open"]))
     if "cooldown_sec" in data: AUTO_CFG["cooldown_sec"] = max(1, int(data["cooldown_sec"]))
     if "risk_pct" in data:
-        v = float(data["risk_pct"]); AUTO_CFG["risk_pct"] = v / 100.0 if v > 1.0 else max(0.01, v)
+        v = float(data["risk_pct"])
+        AUTO_CFG["risk_pct"] = v / 100.0 if v > 1.0 else max(0.01, v)
+        # record user override so autobot doesn't reset it
+        AUTOBOT_STATE["user_risk_pct"] = AUTO_CFG["risk_pct"]
+    if "slippage_bps" in data:
+        # allow runtime adjustment of Jupiter slippage
+        from core import config
+        config.SLIPPAGE_BPS = int(data["slippage_bps"])
     if "min_buy_ratio" in data:
         v = float(data["min_buy_ratio"]); AUTO_CFG["min_buy_ratio"] = v / 100.0 if v > 1.0 else max(0.0, v)
     if "min_buy_count" in data: AUTO_CFG["min_buy_count"] = max(0, int(data["min_buy_count"]))

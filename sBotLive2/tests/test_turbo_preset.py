@@ -162,5 +162,47 @@ class TestAdaptationWithTP3(unittest.TestCase):
         self.assertGreater(EXIT_CFG["tp3_pct"], 70.0)
 
 
+class TestAutoConfigUpdates(unittest.TestCase):
+    def setUp(self):
+        # import here to avoid circular at module import
+        from app import app as flask_app
+        self.app = flask_app.test_client()
+        from core import config
+        self.config = config
+        # reset state
+        self.orig_slippage = config.SLIPPAGE_BPS
+        from strategy.autobot import AUTOBOT_STATE
+        self.orig_user_risk = AUTOBOT_STATE.get("user_risk_pct")
+        AUTOBOT_STATE["user_risk_pct"] = None
+    def tearDown(self):
+        self.config.SLIPPAGE_BPS = self.orig_slippage
+        from strategy.autobot import AUTOBOT_STATE
+        AUTOBOT_STATE["user_risk_pct"] = self.orig_user_risk
+
+    def test_slippage_endpoint(self):
+        # set new slippage via API
+        resp = self.app.post("/cfg/auto", json={"slippage_bps": 1234})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.config.SLIPPAGE_BPS, 1234)
+        # GET should also reflect it
+        resp2 = self.app.get("/cfg/auto")
+        data = resp2.get_json()
+        self.assertTrue(data.get("ok"))
+        self.assertEqual(data.get("slippage_bps"), 1234)
+
+    def test_risk_override_prevents_apply(self):
+        # manually set risk_pct via API
+        resp = self.app.post("/cfg/auto", json={"risk_pct": 0.07})
+        self.assertEqual(resp.status_code, 200)
+        from strategy.autobot import AUTOBOT_STATE, _apply_preset, AUTO_CFG
+        # ensure override stored
+        self.assertEqual(AUTOBOT_STATE.get("user_risk_pct"), AUTO_CFG["risk_pct"])
+        # now apply a preset with different risk_pct
+        AUTOBOT_STATE["global_risk_mult"] = 1.0
+        _apply_preset("turbo")
+        # risk_pct should remain equal to user override
+        self.assertEqual(AUTO_CFG["risk_pct"], 0.07)
+
+
 if __name__ == "__main__":
     unittest.main()
